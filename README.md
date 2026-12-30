@@ -66,20 +66,23 @@ Before you press **Next level**, press **Get my config**. The browser downloads 
 
 #### TCP and IP
 
-**IP (Internet Protocol)** is the layer 3 protocol that gives every network interface an address and carries **packets** from one network to another, hop by hop, through routers. It is *best effort*: each packet is routed on its own, and IP does not promise that packets arrive, arrive only once, or arrive in order. IPv4 is defined in RFC 791 and IPv6 in RFC 8200.
+Sending a big file over a network is like mailing a book by post, one page per envelope. Two protocols share the work:
 
-**TCP (Transmission Control Protocol)** is the layer 4 protocol that runs on top of IP and gives two programs a reliable connection. It:
+- **IP (Internet Protocol)** is the postal service. It writes the sender's address and the receiver's address on every envelope (a **packet**) and passes it from router to router until it reaches the right machine. Each packet travels on its own, and IP makes no promises: a packet can get lost, arrive twice, or arrive after the one sent behind it.
+- **TCP (Transmission Control Protocol)** works on top of IP and fixes those problems. It numbers the pages (these are called **sequence numbers**), the receiver confirms which pages it got, and TCP sends again any page that went missing. At the end it puts the pages back in order, so the program on the other side gets the whole book exactly as it was sent.
 
-- identifies each program by a **port** (for example 443 for HTTPS, 22 for SSH)
-- opens the connection with a three-way handshake: `SYN`, `SYN-ACK`, `ACK`
-- numbers the data (sequence numbers), acknowledges what arrived and resends what was lost
-- puts the data back in order, and slows down when the receiver or the network is overloaded (flow control and congestion control)
+|                 | IP                                                  | TCP                                                                     |
+|-----------------|-----------------------------------------------------|-------------------------------------------------------------------------|
+| Job             | Bring each packet to the right **machine**          | Bring the whole message to the right **program**, complete and in order |
+| Address it uses | IP address, e.g. `192.168.1.10`                     | Port number, e.g. `443` (HTTPS) or `22` (SSH)                           |
+| Reliable?       | No: packets can be lost, duplicated or out of order | Yes: it numbers the data, confirms it arrived and resends what was lost |
+| OSI layer       | 3, Network                                          | 4, Transport                                                            |
+| Unit of data    | Packet                                              | Segment                                                                 |
+| Standard        | RFC 791 (IPv4), RFC 8200 (IPv6)                     | RFC 9293                                                                |
 
-TCP's unit of data is the **segment**, and it is defined in RFC 9293. Its lightweight alternative, **UDP**, has ports but no connection and no delivery guarantee, which suits DNS, video calls and games.
+**TCP/IP** is the name for the whole family of protocols the Internet uses, and for its four-layer model (see the table in the next section).
 
-**TCP/IP** is the name of the whole protocol suite the Internet runs on, and of its four-layer model (see the table in the next section). In short, IP decides *where* each packet goes, and TCP makes sure the *whole message* arrives intact.
-
-When a program sends data, each layer wraps it in its own header. This is called **encapsulation**:
+Before data leaves a machine, each layer adds its own **header**: a label with the information that layer needs, like putting a letter in an envelope and the envelope in a box. This is called **encapsulation**:
 
 ```
 application data
@@ -89,9 +92,9 @@ application data
          └─ bits on the cable
 ```
 
-The receiver removes the headers in reverse order (decapsulation).
+The receiving machine opens them in reverse order (decapsulation).
 
-NetPractice only simulates the IP part. TCP never appears in the levels: a goal passes when IP packets can reach the destination and come back.
+NetPractice only works with the IP part: addresses, masks and routes. TCP and ports never appear in the levels. A goal passes when packets can travel from one host to the other and back.
 
 #### OSI layers
 
@@ -106,8 +109,6 @@ The **OSI model** (Open Systems Interconnection, standard ISO/IEC 7498-1) is a r
 | 3  | Network      | Logical addressing and routing between networks (IP, ICMP)   | Packet                         | IP addresses, masks, routes, routers |
 | 2  | Data link    | Delivery within one local network (Ethernet, Wi-Fi, MAC)     | Frame                          | Switches                             |
 | 1  | Physical     | Bits as signals on cables, fibre or radio                    | Bit                            | The links drawn in the diagrams      |
-
-To remember the order from layer 1 up: **P**lease **D**o **N**ot **T**hrow **S**ausage **P**izza **A**way.
 
 The TCP/IP model groups the same functions into four layers:
 
@@ -160,6 +161,51 @@ An IPv6 address can be shortened in two steps (RFC 5952): drop the leading zeros
 ```
 
 **And in 42's NetPractice?** All 10 levels use IPv4 only, with masks such as `255.255.255.224` on interfaces and prefixes such as `/27` in routes. Most of what the project teaches carries over to IPv6 unchanged: an address is a network prefix plus a host part, subnets must not overlap, and hosts reach other networks through a gateway and a routing table. Only the address size and notation change. What does not carry over is the broadcast address, the dotted-decimal mask, and the private-range-plus-NAT setup.
+
+#### CIDR
+
+**CIDR (Classless Inter-Domain Routing, RFC 4632)** is how IPv4 addresses are divided into networks today. It gives a short way to write a network, and it lets a network be any power-of-two size.
+
+**Reading the notation.** `192.168.1.0/24` means "the network that starts at `192.168.1.0`, whose first 24 bits are the network part". The number after the slash is the **prefix length**: how many bits, counted from the left, are the same for every address in the network. The remaining bits are free for hosts.
+
+```
+192.168.1.0/24  =  11000000.10101000.00000001 . 00000000
+                   └─── 24 network bits ───┘   └ 8 host bits ┘
+
+8 host bits → 2^8 = 256 addresses: 192.168.1.0 to 192.168.1.255
+```
+
+An address belongs to the network if its first 24 bits match. `192.168.1.77` is inside, and `192.168.2.77` is not.
+
+**Prefix and mask are the same information.** `/24` means 24 ones followed by 8 zeros, which is the mask `255.255.255.0`. To turn any prefix into a mask, write the ones, fill up to 32 bits with zeros, and convert each group of 8 bits to decimal:
+
+```
+/27  =  11111111.11111111.11111111.11100000
+     =    255   .  255   .  255   .  224
+```
+
+Each extra bit in the prefix halves the network: a `/24` has 256 addresses, a `/25` has 128, a `/26` has 64, and so on. **Bigger prefix, smaller network.**
+
+**Why "classless"?** Before CIDR (1993), the first number of an address decided the size of its network:
+
+| Class | First octet | Fixed mask              | Addresses per network |
+|-------|-------------|-------------------------|----------------------:|
+| A     | 0–127       | `/8` (255.0.0.0)        | 16,777,216            |
+| B     | 128–191     | `/16` (255.255.0.0)     | 65,536                |
+| C     | 192–223     | `/24` (255.255.255.0)   | 256                   |
+
+There were no sizes in between. An organization that needed 300 addresses got a class B with 65,536 and wasted the rest. CIDR removed the classes, so a network can be any size from `/0` to `/32`, and that organization can get a `/23` (512 addresses) instead. This slowed down the IPv4 address shortage.
+
+**One route for many networks.** Because a prefix can have any length, a router can cover several neighbouring networks with one shorter prefix. This is called route **summarization** (or aggregation), and it keeps routing tables small:
+
+```
+192.168.0.0/24
+192.168.1.0/24    →    one route: 192.168.0.0/22
+192.168.2.0/24         (192.168.0.0 to 192.168.3.255)
+192.168.3.0/24
+```
+
+In NetPractice you write routes in CIDR notation. In level 10, for example, the single Internet route `169.177.192.0/18` (`169.177.192.0` to `169.177.255.255`) covers all the smaller `169.177.202.x` subnets of the level. The shortest prefix of all, `0.0.0.0/0`, matches every address: that is the default route.
 
 #### Subnet masks
 
