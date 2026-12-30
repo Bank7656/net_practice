@@ -141,8 +141,8 @@ NetPractice works almost entirely at layer 3. The TCP/IP model groups the same f
 
 ### AI usage
 
-- **This README:** an AI assistant (Claude) drafted the structure and wording from the subject's README requirements, including the concept summaries above, and checked the routing notes against the interface's simulator code. I reviewed and edited the result.
-- **The 10 levels:** *[describe whether and how you used AI while solving the levels, for example asking it to explain CIDR blocks and then checking the answer yourself and with peers]*
+- **Finding resources** Let AI finding the resources about network and go checking by myself, also using it to create a conclusion slide for recap myself understanding
+- **The 10 levels:** Using for debugging the output to find the mistake/misconception and find the cause.
 
 ## Submission details
 
@@ -161,12 +161,4 @@ NetPractice works almost entirely at layer 3. The TCP/IP model groups the same f
   ├── level8.json
   ├── level9.json
   └── level10.json
-  ```
-
-- Only what is in the repository is evaluated, so double-check the file names before you push.
-- The training interface itself (`run.sh` and the HTML, JS and CSS files) is not part of the submission.
-- During the defense you must complete three random levels within a time limit. External tools are not allowed. A simple calculator such as `bc` is the limit:
-
-  ```sh
-  echo "2^(32-27) - 2" | bc   # usable hosts in a /27 → 30
   ```
