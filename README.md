@@ -247,6 +247,8 @@ default => 169.177.202.193
 
 ### References
 
+An **RFC** (Request for Comments) is an official, numbered document that defines an Internet protocol or rule, mostly written by the IETF (Internet Engineering Task Force). Once published, an RFC never changes: a new RFC updates or replaces it instead.
+
 - [RFC 791 — Internet Protocol](https://www.rfc-editor.org/rfc/rfc791)
 - [RFC 950 — Internet Standard Subnetting Procedure](https://www.rfc-editor.org/rfc/rfc950)
 - [RFC 1918 — Address Allocation for Private Internets](https://www.rfc-editor.org/rfc/rfc1918)
